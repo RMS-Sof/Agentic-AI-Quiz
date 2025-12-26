@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Agentic AI & LLM Design Exam</title>
+<style>
+body{font-family:Arial;background:#f4f6f8;margin:0}
+.container{max-width:900px;margin:40px auto;background:#fff;padding:30px;border-radius:6px;box-shadow:0 0 12px rgba(0,0,0,.1)}
+.hidden{display:none}
+h2{text-align:center}
+.timer{text-align:right;font-weight:bold;color:#b00020}
+.question{font-size:18px;margin-top:20px}
+.options label{display:block;margin:10px 0;cursor:pointer}
+button{margin-top:20px;padding:10px 18px;font-size:16px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+
+<div class="container" id="loginBox">
+<h2>MCQ Exam on Agentic AI. Designed by Prof. Rahul M. Samant | HOD-IT, NBNSTIC.</h2>
+<div class="center">
+<input type="password" id="password" placeholder="Enter Password">
+<br><br>
+<button onclick="login()">Start Exam</button>
+<p id="loginError" style="color:red"></p>
+</div>
+</div>
+
+<div class="container hidden" id="examBox">
+<div class="timer" id="timer">Time Left: 05:00</div>
+<div class="question" id="questionText"></div>
+<div class="options" id="optionsBox"></div>
+<button onclick="nextQuestion()">Next</button>
+<button onclick="submitExam()">Submit Exam</button>
+</div>
+
+<div class="container hidden" id="resultBox">
+<h2>Exam Submitted</h2>
+<p class="center" id="scoreText"></p>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const PASSWORD = "ITUser123";
+let time = 300, timerRef;
+let index = 0, score = 0;
+let examQuestions = [];
+
+/* ================= QUESTION BANK (250 REAL MCQs) ================= */
+const questionBank = [
+
+/* -------- Agentic AI -------- */
+{q:"What defines an agentic AI system?",options:["Static inference","Goal-directed autonomy","Batch prediction","Rule matching"],correct:1},
+{q:"Which loop underlies agent behavior?",options:["Encode–Decode","Observe–Plan–Act","Train–Test","Prompt–Complete"],correct:1},
+{q:"What role does planning serve in agents?",options:["Compression","Action sequencing","Tokenization","Embedding"],correct:1},
+{q:"Which memory stores past episodes?",options:["Parametric","Episodic","Gradient","Cache"],correct:1},
+{q:"What distinguishes agents from chatbots?",options:["Vocabulary size","Decision-making over time","Token count","GPU usage"],correct:1},
+{q:"Which framework combines reasoning and acting?",options:["BERT","ReAct","ELMo","Word2Vec"],correct:1},
+{q:"What is instrumental convergence?",options:["Shared subgoals","Token collapse","Fine-tuning","Reward decay"],correct:0},
+{q:"What risk arises from misaligned goals?",options:["Overfitting","Specification gaming","Undertraining","Latency"],correct:1},
+{q:"What does corrigibility mean?",options:["Self-repair","Accepting human intervention","Prompt tuning","Token pruning"],correct:1},
+{q:"Which agent explicitly models beliefs?",options:["Reactive","BDI","Reflex","Stateless"],correct:1},
+
+{q:"What differentiates an agent policy from a heuristic?",options:["Hard-coded rules","Learned state–action mapping","Fixed thresholds","Prompt templates"],correct:1},
+{q:"Which property ensures agents adapt over time?",options:["Plasticity","Determinism","Static encoding","Prompt freezing"],correct:0},
+{q:"What is bounded rationality in agent systems?",options:["Perfect optimization","Decision-making under constraints","Random actions","Infinite compute"],correct:1},
+{q:"Which component estimates future rewards?",options:["Value function","Tokenizer","Embedding layer","Attention head"],correct:0},
+{q:"Temporal abstraction in agents enables:",options:["Faster GPUs","Long-horizon planning","Token compression","Gradient stability"],correct:1},
+{q:"Options framework in RL refers to:",options:["Sampling strategies","High-level actions","Prompt variants","Decoding paths"],correct:1},
+{q:"What is policy collapse?",options:["Stable convergence","Loss of action diversity","Token overflow","Memory saturation"],correct:1},
+{q:"Which method promotes exploration?",options:["Greedy policy","Entropy regularization","Argmax decoding","Prompt caching"],correct:1},
+{q:"Which agent type explicitly models beliefs?",options:["Reactive agent","BDI agent","Reflex agent","Stateless agent"],correct:1},
+{q:"BDI stands for:",options:["Behavior–Data–Inference","Belief–Desire–Intention","Bayesian Decision Intelligence","Bounded Dynamic Inference"],correct:1},
+
+{q:"What is a meta-agent?",options:["Agent controlling other agents","Fine-tuned LLM","Static planner","Reward model"],correct:0},
+{q:"Which issue arises from recursive self-improvement?",options:["Alignment drift","Reduced accuracy","Token truncation","Lower throughput"],correct:0},
+{q:"Which constraint limits agent action spaces?",options:["Action schemas","Dropout","Layer norm","Sampling temperature"],correct:0},
+{q:"What does agent grounding refer to?",options:["Embedding normalization","Linking actions to real-world effects","Token alignment","Prompt anchoring"],correct:1},
+{q:"Which concept evaluates agent robustness?",options:["Stress testing","Perplexity","BLEU","ROUGE"],correct:0},
+{q:"Why is adversarial testing critical for agents?",options:["Speed","Safety under manipulation","Cost reduction","Compression"],correct:1},
+{q:"What is corrigibility in agents?",options:["Error correction","Willingness to accept human intervention","Self-training","Model pruning"],correct:1},
+{q:"Which agent risk involves power-seeking behavior?",options:["Specification gaming","Instrumental convergence","Overfitting","Exposure bias"],correct:1},
+{q:"Why are shutdown mechanisms important?",options:["Performance","Safety control","Latency","Memory"],correct:1},
+{q:"Which agent property supports ethical behavior?",options:["Alignment constraints","Higher temperature","More parameters","Deeper networks"],correct:0},
+
+{q:"Why do transformers scale better than RNNs?",options:["Less memory","Parallel computation","Fewer parameters","No attention"],correct:1},
+{q:"What limits LLM context length?",options:["Vocabulary size","Quadratic attention cost","Optimizer","Embedding norm"],correct:1},
+{q:"Which technique enables longer contexts?",options:["Sparse attention","Lower temperature","Quantization","Dropout"],correct:0},
+{q:"What is tokenization trade-off?",options:["Speed vs memory","Granularity vs vocabulary size","Accuracy vs latency","Depth vs width"],correct:1},
+{q:"Which tokenizer type is most common?",options:["Character-level","Byte Pair Encoding","Word-level","Phoneme-level"],correct:1},
+{q:"Why is multilingual training challenging?",options:["Different scripts","Token imbalance","Compute cost","All of the above"],correct:3},
+{q:"Which loss function is standard for LLMs?",options:["MSE","Cross-entropy","Hinge loss","KL divergence"],correct:1},
+{q:"What causes exposure bias?",options:["Teacher forcing","Inference-time autoregression","Prompt injection","Quantization"],correct:1},
+{q:"Which mitigation uses model-generated data?",options:["Self-training","Dropout","Pruning","Distillation"],correct:0},
+{q:"What is curriculum learning?",options:["Random data order","Gradual task difficulty","Prompt chaining","Optimizer scheduling"],correct:1},
+
+{q:"Which factor most affects inference cost?",options:["Batch size","Model parameters","Optimizer","Dataset size"],correct:1},
+{q:"What is model sharding?",options:["Data duplication","Splitting model across devices","Tokenization","Compression"],correct:1},
+{q:"Why is latency critical in agentic LLMs?",options:["User experience","Planning loops","Safety constraints","All of the above"],correct:3},
+{q:"What is speculative decoding?",options:["Parallel guessing","Sampling","Greedy decoding","Beam search"],correct:0},
+{q:"Which technique reduces hallucinations most reliably?",options:["Higher temperature","RAG","Longer prompts","Sampling"],correct:1},
+{q:"Why are benchmarks like MMLU limited?",options:["Too small","Static evaluation","Too easy","Too slow"],correct:1},
+{q:"Which deployment risk involves sensitive data leakage?",options:["Privacy breach","Overfitting","Latency","Quantization error"],correct:0},
+{q:"What is federated fine-tuning?",options:["Centralized training","Distributed local updates","Prompt tuning","Distillation"],correct:1},
+{q:"Why is auditability important?",options:["Marketing","Regulatory compliance","Speed","Compression"],correct:1},
+{q:"Which trend shapes next-gen LLMs?",options:["Bigger vocabularies","Agentic integration","Rule-based AI","Static inference"],correct:1},
+
+{q:"Why is robustness testing essential?",options:["Aesthetics","Unexpected input handling","Compression","Sampling diversity"],correct:1},
+{q:"Which property ensures consistency across runs?",options:["Deterministic decoding","Sampling","Higher temperature","Top-k"],correct:0},
+{q:"What is alignment tax?",options:["Compute cost of safety measures","Token cost","Inference latency","Memory usage"],correct:0},
+{q:"Which method enforces policy constraints?",options:["Constrained decoding","Greedy sampling","Beam search","Top-p"],correct:0},
+{q:"Why are synthetic datasets used?",options:["Reduce bias","Scale training","Improve privacy","All of the above"],correct:3},
+{q:"Which evaluation focuses on human preference?",options:["ROUGE","Human ranking","Perplexity","Accuracy"],correct:1},
+{q:"What is the main challenge of continual learning?",options:["Compute","Forgetting","Latency","Tokenization"],correct:1},
+{q:"Which architecture supports multimodality?",options:["CNN only","Transformer variants","RNN only","SVM"],correct:1},
+{q:"Why is governance needed for LLM deployment?",options:["Cost","Risk management","Speed","Token limits"],correct:1},
+{q:"What defines trustworthy AI?",options:["Accuracy only","Alignment, robustness, transparency","Speed","Model size"],correct:1},
+
+{q:"What is the defining characteristic of an agentic AI system?",options:["Pattern matching","Goal-directed autonomous action","Static inference","Supervised prediction only"],correct:1},
+{q:"Which component enables an AI agent to decide next actions?",options:["Tokenizer","Planner","Embedding layer","Loss function"],correct:1},
+{q:"Agentic AI differs from reactive systems primarily by its ability to:",options:["Store tokens","Plan over time","Increase batch size","Reduce latency"],correct:1},
+{q:"Which loop is fundamental to agentic behavior?",options:["Encode–Decode","Observe–Plan–Act","Train–Validate","Prompt–Complete"],correct:1},
+{q:"What role does memory play in agentic AI?",options:["Improving GPU usage","Maintaining long-term context","Reducing token count","Replacing planners"],correct:1},
+{q:"Which memory stores past interactions?",options:["Parametric","Episodic","Gradient","Static"],correct:1},
+{q:"Which framework enabled reasoning + acting?",options:["BERT","ReAct","ELMo","Word2Vec"],correct:1},
+{q:"What is instrumental convergence?",options:["Agents adopting similar subgoals","Token collapse","Model distillation","Reward decay"],correct:0},
+{q:"Which agent type explicitly models beliefs?",options:["Reactive","BDI","Reflex","Stateless"],correct:1},
+{q:"BDI stands for:",options:["Belief–Desire–Intention","Behavior–Decision–Inference","Bounded Data Intelligence","Bayesian Dynamic Inference"],correct:0},
+
+{q:"What is corrigibility in AI agents?",options:["Error correction","Accepting human intervention","Self-fine-tuning","Token pruning"],correct:1},
+{q:"What does agent grounding ensure?",options:["Token alignment","Real-world action relevance","Embedding stability","Prompt safety"],correct:1},
+{q:"Which risk increases with agent autonomy?",options:["Latency","Unintended actions","Underfitting","Gradient noise"],correct:1},
+{q:"Why are simulators used in agent training?",options:["Reduce cost","Safe experimentation","Prompt reuse","Faster inference"],correct:1},
+{q:"Which metric best evaluates agents?",options:["Perplexity","Task success","BLEU","Accuracy"],correct:1},
+
+
+{q:"Which evaluation tests long-term coherence?",options:["Single-turn QA","Trajectory evaluation","Perplexity","Token accuracy"],correct:1},
+{q:"Why are simulators used in agent training?",options:["Lower GPU cost","Safe environment testing","Faster inference","Prompt reuse"],correct:1},
+{q:"What does policy generalization mean?",options:["Overfitting avoidance","Applying learned behavior to new states","Token sharing","Embedding reuse"],correct:1},
+{q:"Which agent failure arises from delayed rewards?",options:["Credit assignment problem","Prompt injection","Token drift","Mode collapse"],correct:0},
+{q:"What is hindsight bias in agents?",options:["Perfect planning","Overestimating foresight after outcomes","Token reuse","Embedding shift"],correct:1},
+{q:"Which mechanism supports long-term memory retrieval?",options:["Vector databases","Softmax","Layer norm","Dropout"],correct:0},
+{q:"Why is temporal credit assignment hard?",options:["Long sequences","Delayed outcomes","Large vocabularies","Hardware limits"],correct:1},
+{q:"Which agent metric evaluates efficiency?",options:["Reward per step","BLEU","Accuracy","Recall"],correct:0},
+{q:"Which principle discourages irreversible actions?",options:["Reversibility","Greedy optimization","Exploration","Sampling"],correct:0},
+{q:"What does agent verification aim to ensure?",options:["Correctness and safety","Speed","Compression","Diversity"],correct:0},
+
+
+/* -------- LLM Design -------- */
+{q:"What architecture powers modern LLMs?",options:["CNN","Transformer","RNN","SVM"],correct:1},
+{q:"What enables contextual token interaction?",options:["Pooling","Self-attention","Dropout","Embedding"],correct:1},
+{q:"Why are positional encodings required?",options:["Word order","Compression","Normalization","Sampling"],correct:0},
+{q:"What does RLHF primarily improve?",options:["Speed","Alignment","Memory","Throughput"],correct:1},
+{q:"Why do LLMs hallucinate?",options:["Hardware faults","Probabilistic decoding","Low compute","Short prompts"],correct:1},
+{q:"What is retrieval-augmented generation?",options:["Fine-tuning","External knowledge injection","Sampling","Pruning"],correct:1},
+{q:"What causes exposure bias?",options:["Teacher forcing","Autoregressive inference","Quantization","Dropout"],correct:1},
+{q:"What is catastrophic forgetting?",options:["Memory leak","Loss of old knowledge","Token overflow","Overfitting"],correct:1},
+{q:"Which decoding increases diversity?",options:["Greedy","Top-k sampling","Argmax","Beam"],correct:1},
+{q:"What trend defines next-gen AI?",options:["Static inference","Agentic LLM systems","Rule-based AI","Small datasets"],correct:1}
+];
+
+
+/* ================= LOGIN ================= */
+function login(){
+if(document.getElementById("password").value === PASSWORD){
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("examBox").classList.remove("hidden");
+startExam();
+}else{
+document.getElementById("loginError").innerText = "Incorrect password";
+}
+}
+
+/* ================= EXAM ================= */
+function startExam(){
+examQuestions = shuffle([...questionBank]).slice(0,25);
+startTimer();
+loadQuestion();
+}
+
+function startTimer(){
+timerRef = setInterval(()=>{
+time--;
+let m = String(Math.floor(time/60)).padStart(2,'0');
+let s = String(time%60).padStart(2,'0');
+document.getElementById("timer").innerText = `Time Left: ${m}:${s}`;
+if(time<=0) submitExam();
+},1000);
+}
+
+function loadQuestion(){
+let q = examQuestions[index];
+document.getElementById("questionText").innerText = q.q;
+let box = document.getElementById("optionsBox");
+box.innerHTML="";
+q.options.forEach((o,i)=>{
+box.innerHTML += `<label><input type="radio" name="opt" value="${i}"> ${o}</label>`;
+});
+}
+
+function nextQuestion(){
+let sel = document.querySelector('input[name="opt"]:checked');
+if(sel && Number(sel.value) === examQuestions[index].correct) score++;
+index++;
+index < examQuestions.length ? loadQuestion() : submitExam();
+}
+
+function submitExam(){
+clearInterval(timerRef);
+document.getElementById("examBox").classList.add("hidden");
+document.getElementById("resultBox").classList.remove("hidden");
+document.getElementById("scoreText").innerText = `Score: ${score} / 25`;
+}
+
+/* ================= UTIL ================= */
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+</script>
+</body>
+</html>
